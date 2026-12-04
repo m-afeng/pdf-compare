@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF 对比</title>
+<link rel="icon" href="./favicon.png">
+<link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+<div id="app">
+  <header class="toolbar">
+    <div class="brand"><span class="brand-mark">▤</span><span class="brand-name">PDF 对比</span></div>
+
+    <button id="btn-open" class="btn primary"><span class="plus">＋</span> 打开 PDF</button>
+
+    <div class="seg" id="layout-seg" title="对比方式">
+      <button data-layout="side" class="on">并排</button>
+      <button data-layout="overlay">叠加</button>
+    </div>
+
+    <div class="ctrl" id="cols-ctrl" title="每行列数">
+      <span class="ctrl-label">列</span>
+      <select id="cols-select">
+        <option value="0">自动</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+      </select>
+    </div>
+
+    <button id="btn-sync" class="btn pill on" title="多文档同步滚动">⇅ 同步滚动</button>
+
+    <div class="zoom">
+      <button id="zoom-out" class="icon-btn" title="缩小">−</button>
+      <button id="zoom-label" class="zoom-num" title="重置为 100%">100%</button>
+      <button id="zoom-in" class="icon-btn" title="放大">＋</button>
+      <select id="zoom-mode" title="缩放方式">
+        <option value="fit-width">适应宽度</option>
+        <option value="fit-page">适应页高</option>
+        <option value="custom">自定义</option>
+      </select>
+    </div>
+
+    <div class="pager">
+      <button id="page-prev" class="icon-btn" title="上一页">‹</button>
+      <input id="page-input" class="page-input" value="1" inputmode="numeric" title="跳转到页码">
+      <span id="page-total" class="page-total">/ 1</span>
+      <button id="page-next" class="icon-btn" title="下一页">›</button>
+    </div>
+
+    <button id="btn-diff" class="btn pill on" title="高亮与基准文档不同的区域">◍ 差异高亮</button>
+    <select id="diff-mode" title="差异比对方式">
+      <option value="text">文字差异</option>
+      <option value="pixel">像素差异</option>
+    </select>
+    <div class="sens" title="差异灵敏度：越大越容易标红">
+      <input id="diff-sens" type="range" min="1" max="10" step="1" value="6">
+    </div>
+
+    <div class="spot-nav" id="spot-nav" title="逐处跳转差异">
+      <button id="spot-prev" class="icon-btn" title="上一处差异（⌥← 或 [）">‹</button>
+      <span id="spot-label" class="spot-label">—</span>
+      <button id="spot-next" class="icon-btn" title="下一处差异（⌥→ 或 ]）">›</button>
+    </div>
+
+    <div class="spacer"></div>
+    <button id="btn-sidebar" class="icon-btn on" title="显示 / 隐藏文档列表">▥</button>
+  </header>
+
+  <div class="body">
+    <aside id="sidebar">
+      <div class="sb-head">
+        <span class="sb-title">文档</span>
+        <span id="doc-count" class="sb-count">0</span>
+      </div>
+      <div class="sb-list" id="doc-list"></div>
+      <div class="sb-add">
+        <button id="sb-add" class="btn ghost block">＋ 添加 PDF</button>
+        <button id="sb-folder" class="btn ghost block" hidden>＋ 添加文件夹</button>
+      </div>
+
+      <div class="sb-section" id="overlay-controls" hidden>
+        <div class="sb-sec-title">叠加方式</div>
+        <div class="seg small" id="overlay-mode-seg">
+          <button data-mode="blend" class="on">叠影混合</button>
+          <button data-mode="wipe">左右擦洗</button>
+        </div>
+        <label class="check" id="colorize-wrap">
+          <input type="checkbox" id="chk-colorize">
+          <span>按文档颜色区分墨迹</span>
+        </label>
+        <div class="sb-field" id="wipe-doc-wrap" hidden>
+          <span class="sb-label">擦洗对比对象</span>
+          <select id="wipe-doc"></select>
+        </div>
+      </div>
+
+      <div class="sb-section" id="tools-section" hidden>
+        <div class="sb-sec-title">差异检查</div>
+        <div class="sb-hint" id="scan-summary">正在建立差异索引…</div>
+        <label class="check">
+          <input type="checkbox" id="chk-diff-only">
+          <span>刻度条只显示差异页</span>
+        </label>
+        <label class="check" title="自动修正 ±2px 以内的整页错位（扫描件、重新导出常见），局部改动不受影响。仅像素比对 / 图形兜底生效">
+          <input type="checkbox" id="chk-pixtol">
+          <span>像素比对自动对齐（±2px）</span>
+        </label>
+        <div class="sb-field" title="页眉区域内的内容不参与比对（页码、日期、水印等）">
+          <span class="sb-label">忽略页眉（占页高 %）</span>
+          <input id="ignore-top" class="num-input" type="number" min="0" max="30" step="1" value="0">
+        </div>
+        <div class="sb-field" title="页脚区域内的内容不参与比对（页码、日期、水印等）">
+          <span class="sb-label">忽略页脚（占页高 %）</span>
+          <input id="ignore-bottom" class="num-input" type="number" min="0" max="30" step="1" value="0">
+        </div>
+        <button id="btn-report" class="btn ghost block">导出差异报告</button>
+      </div>
+
+      <div class="sb-help">
+        <div class="sb-sec-title">怎么用</div>
+        <p>1. 拖入多个 PDF，自动按 <b>A · B · C · D</b> 排列</p>
+        <p>2. 第一个文档是基准 <b>A</b>，其余与它对比</p>
+        <p>3. 并排模式左右同步滚动；叠加模式整页重合</p>
+        <p>4. 点文档行里的「设为基准」可换成 B / C 当基准</p>
+        <p>5. 增删页导致页码错位时，在文档行填「偏移」（本文档页码 = 基准页码 + 偏移）</p>
+        <p>6. 右侧刻度条标出哪些页有差异，点一下直接跳过去；工具栏「‹ ›」或 ⌥←/⌥→ 逐处跳差异</p>
+        <p>7. 加密 PDF 会弹窗要密码；「导出差异报告」可打印或下载 HTML</p>
+        <p>8. 图多字少的页面（说明书 / 包装稿）文字没差异时会自动做图形比对，刻度条上是黄色</p>
+        <p>9. 多出或缺少的整页会标「新增页 / 已删除」（刻度条上是紫色）；偏移不会填时点「自动对齐」</p>
+        <p>10. 页码、日期等总是不同？在「差异检查」里设置忽略页眉 / 页脚</p>
+      </div>
+    </aside>
+
+    <main id="stage"></main>
+    <div id="diff-rail" class="diff-rail" hidden></div>
+  </div>
+
+  <footer class="statusbar">
+    <span id="status-spinner" class="spinner" hidden></span>
+    <span id="status-text">就绪</span>
+    <span class="status-hint">⌘O 打开 · ←/→ 翻页 · ⌥←/→ 跳差异 · ⌘+/⌘− 缩放 · F 适应宽度 · D 差异高亮</span>
+  </footer>
+</div>
+
+<div id="drop-overlay" class="hidden">
+  <div class="drop-card">
+    <div class="drop-icon">＋</div>
+    <div class="drop-title">松开即可添加 PDF</div>
+    <div class="drop-sub">可同时拖入多个文件或整个文件夹</div>
+  </div>
+</div>
+
+<input id="file-input" type="file" accept="application/pdf,.pdf" multiple hidden>
+<div id="toast" class="hidden"></div>
+
+<div id="report-overlay" class="report-overlay" hidden>
+  <div class="rp-bar">
+    <span class="rp-title">差异报告预览</span>
+    <div class="rp-actions">
+      <button id="rp-print" class="btn ghost">打印 / 另存为 PDF</button>
+      <button id="rp-download" class="btn ghost">下载 HTML</button>
+      <button id="rp-csv" class="btn ghost" title="逐条改动清单，可用 Excel 打开">下载 CSV</button>
+      <button id="rp-close" class="btn primary">关闭</button>
+    </div>
+  </div>
+  <iframe id="report-frame" title="差异报告"></iframe>
+</div>
+
+<div id="export-modal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-title">导出差异报告</div>
+    <div class="modal-sub">页范围按<b>基准页码</b>计算，留空表示全部页</div>
+    <input id="ex-range" class="modal-input" type="text" autocomplete="off" placeholder="例：1-5,8,10-">
+    <div class="ex-row">
+      <span>图文最多列出</span>
+      <input id="ex-max" class="num-input" type="number" min="1" max="500" step="1" value="80">
+      <span>页（CSV 清单不受限制）</span>
+    </div>
+    <div class="ex-docs-title">包含的对比文档</div>
+    <div id="ex-docs" class="ex-docs"></div>
+    <div id="ex-error" class="modal-error" hidden></div>
+    <div class="modal-actions">
+      <button id="ex-cancel" class="btn ghost">取消</button>
+      <button id="ex-ok" class="btn primary">生成报告</button>
+    </div>
+  </div>
+</div>
+
+<div id="pw-modal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-title">需要密码</div>
+    <div class="modal-sub"><span id="pw-name"></span> 已加密，请输入打开密码</div>
+    <input id="pw-input" class="modal-input" type="password" autocomplete="off" placeholder="PDF 打开密码">
+    <div id="pw-error" class="modal-error" hidden>密码不对，请重试</div>
+    <div class="modal-actions">
+      <button id="pw-cancel" class="btn ghost">取消</button>
+      <button id="pw-ok" class="btn primary">解锁</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

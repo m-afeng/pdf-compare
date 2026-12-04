@@ -1,0 +1,9 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.pyo
+build/
+dist/
+*.spec
+PDF对比.app/
+src/web/_test/
