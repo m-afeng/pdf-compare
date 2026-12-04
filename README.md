@@ -24,7 +24,7 @@
 ### 方式二：从源码直接运行（需 Python 3.8+，零第三方依赖）
 
 ```bash
-git clone https://github.com/<你的用户名>/pdf-compare.git
+git clone https://github.com/m-afeng/pdf-compare.git
 cd pdf-compare
 
 # macOS / Linux
