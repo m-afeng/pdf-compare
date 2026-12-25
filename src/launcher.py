@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
 """
 PDF 对比 — 启动器 / 本地静态服务（macOS / Windows / Linux 通用，只依赖 Python 3.8+ 标准库）
 

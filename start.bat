@@ -1,4 +1,6 @@
 @echo off
+REM SPDX-License-Identifier: LicenseRef-MITNC-1.1
+REM Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
 chcp 65001 >nul
 setlocal
 set "DIR=%~dp0"

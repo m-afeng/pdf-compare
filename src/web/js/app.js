@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.1
+// Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+
 import * as pdfjsLib from '../vendor/pdfjs/pdf.min.mjs';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
@@ -610,6 +613,7 @@ function computeScale() {
   if (state.layout === 'overlay') {
     const page = state.page;
     for (const d of docs) {
+      if (!hasPage(d, page)) continue;
       const dim = dimOf(d, page);
       if (dim) { maxW = Math.max(maxW, dim.w); maxH = Math.max(maxH, dim.h); }
     }
@@ -1210,7 +1214,7 @@ async function buildTextOverlay(base, cand, basePage, candPage, cssW, cssH, scal
     getTextLines(base, basePage, scale).catch(() => []),
     getTextLines(cand, candPage, scale).catch(() => []),
   ]);
-  if (bl.length < 2 && cl.length < 2) return null;   // 扫描件没有文本层 -> 交给像素模式
+  if (bl.length < 2 || cl.length < 2) return null;   // 任一侧缺少文本层 -> 交给像素模式（与 scanOnePage 一致）
 
   const matched = lcsMatched(bl.map((l) => l.text), cl.map((l) => l.text));
   const baseTextSet = new Set(bl.map((l) => l.text));
@@ -1327,6 +1331,7 @@ let scanRunId = 0;
 let scanDone = 0;
 let scanTotal = 0;
 let scanFresh = false;
+let scanJob = null;
 
 const scanKey = (candId, logical) => candId + '|' + logical;
 
@@ -1636,6 +1641,7 @@ function startScan() {
     renderRail();
   })();
 
+  scanJob = job;
   return job;
 }
 
@@ -2099,8 +2105,10 @@ async function buildReportHtml(opts = {}) {
 
   setBusy(1);
   try {
-    setStatus('正在重建差异索引…', { spinner: true });
-    await startScan();
+    if (!scanFresh) {
+      setStatus(state.scanning ? '正在等待差异扫描完成…' : '正在建立差异索引…', { spinner: true });
+      await (state.scanning && scanJob ? scanJob : startScan());
+    }
 
     const total = totalPages();
     const rows = [];
@@ -2321,8 +2329,10 @@ function refreshDiffs() {
  * ------------------------------------------------------------------ */
 let overlayFrame = null;
 let wipeDragging = false;
+let overlayToken = 0;
 
 async function buildOverlay(anchor) {
+  const token = ++overlayToken;
   els.stage.innerHTML = '';
   overlayFrame = null;
   wipeHud = null;
@@ -2347,6 +2357,7 @@ async function buildOverlay(anchor) {
 
   let maxW = 1, maxH = 1;
   for (const d of docs) {
+    if (!hasPage(d, page)) continue;
     const dim = dimOf(d, page);
     if (dim) { maxW = Math.max(maxW, dim.w); maxH = Math.max(maxH, dim.h); }
   }
@@ -2368,8 +2379,9 @@ async function buildOverlay(anchor) {
     : null;
 
   for (const d of ordered) {
+    if (token !== overlayToken || !frame.isConnected) return;
     if (state.overlayMode === 'wipe' && wipeCand && d !== base && d.id !== wipeCand.id) continue;
-    const dim = dimOf(d, page);
+    const dim = hasPage(d, page) ? dimOf(d, page) : null;
     if (!dim) {
       const miss = el('div', 'ol-missing', '本文档没有对应第 ' + page + ' 页');
       frame.appendChild(miss);
@@ -2381,6 +2393,7 @@ async function buildOverlay(anchor) {
       const res = await renderPageCanvas(d, physOf(d, page), state.scale, {
         maxPixels: state.colorize ? 3_000_000 : undefined,
       });
+      if (token !== overlayToken || !frame.isConnected) return;
       let canvas = res.canvas;
       if (state.colorize) canvas = tintCanvas(canvas, d.color);
       canvas.classList.add('ol-layer');
@@ -2400,8 +2413,9 @@ async function buildOverlay(anchor) {
     }
   }
 
+  if (token !== overlayToken || !frame.isConnected) return;
   if (state.overlayMode === 'wipe') setupWipe(frame, fw, page, base, wipeCand);
-  else if (state.diff) attachOverlayDiffs(ordered, page);
+  else if (state.diff) attachOverlayDiffs(ordered, page, frame, token);
 
   // legend
   for (const d of ordered) {
@@ -2435,24 +2449,25 @@ function tintCanvas(src, hex) {
   return c;
 }
 
-async function attachOverlayDiffs(docs, page) {
+async function attachOverlayDiffs(docs, page, frame, token) {
   const base = baseDoc();
-  if (!base) return;
+  if (!base || !hasPage(base, page)) return;
   for (const d of docs) {
-    if (d.id === base.id) continue;
+    if (token !== overlayToken || !frame || !frame.isConnected) return;
+    if (d.id === base.id || !hasPage(d, page)) continue;
     const dim = dimOf(d, page);
     if (!dim) continue;
     try {
       const canvas = await buildDiffOverlay(base, d, physOf(base, page), physOf(d, page),
         Math.round(dim.w * state.scale), Math.round(dim.h * state.scale),
         state.diffMode, state.diffSens, state.scale);
-      if (!canvas || canvas._empty || !overlayFrame || !overlayFrame.isConnected) continue;
+      if (token !== overlayToken || !canvas || canvas._empty || !frame.isConnected) continue;
       const layer = makeCanvas(canvas.width, canvas.height);
       layer.getContext('2d').drawImage(canvas, 0, 0);
       layer.classList.add('diff-layer');
       layer.style.width = Math.round(dim.w * state.scale) + 'px';
       layer.style.height = Math.round(dim.h * state.scale) + 'px';
-      overlayFrame.appendChild(layer);
+      frame.appendChild(layer);
     } catch (err) { console.warn(err); }
   }
 }
@@ -2626,6 +2641,7 @@ function renderAll() {
   renderSidebar();
   updateToolbar();
   if (!state.docs.length) {
+    invalidateScan();
     els.stage.innerHTML = '';
     els.stage.appendChild(emptyState());
     return;
@@ -2768,11 +2784,18 @@ function applyShifts() {
   startScan();
 }
 
+function purgeDocCaches(docId) {
+  const prefix = docId + '|';
+  for (const k of rawTextCache.keys()) if (k.startsWith(prefix)) rawTextCache.delete(k);
+  for (const k of rasterLRU.keys()) if (k.startsWith(prefix)) rasterLRU.delete(k);
+}
+
 function removeDoc(id) {
   const i = state.docs.findIndex((d) => d.id === id);
   if (i < 0) return;
   const doc = state.docs[i];
   try { doc.pdf.destroy(); } catch {}
+  purgeDocCaches(id);
   state.docs.splice(i, 1);
   if (state.baseId === id) state.baseId = state.docs[0] ? state.docs[0].id : null;
   if (state.wipeDocId === id) {

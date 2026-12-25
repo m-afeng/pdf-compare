@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
 """生成用于演示的示例 PDF（A/B/C/D 四个版本），依赖 Chrome 的 --print-to-pdf。"""
 import html
 import os

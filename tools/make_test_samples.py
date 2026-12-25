@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: LicenseRef-MITNC-1.1
+# Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
 """生成 PDF 对比工具的**测试样本**（只写临时目录，不改动项目内任何已有文件）。
 
 产物目录：<tempfile.gettempdir()>/pdfcompare-test/

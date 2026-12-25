@@ -1,5 +1,7 @@
 # PDF 对比 · 跨平台本地版
 
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](./LICENSE)
+
 一个纯本地的多 PDF 对比工具，支持 **macOS / Windows / Linux**。所有文档在浏览器内存里解析，不会被上传到任何服务器。
 
 ![并排对比](docs/preview.png)
@@ -137,3 +139,7 @@ pdf-compare/
 - 如果双击没反应，查看 `$TMPDIR/pdf-compare-server.log`，或执行：
   `python3 "PDF对比.app/Contents/MacOS/PDFCompare" --no-open`
 - 若把 `.app` 移到别的 Mac，首次打开如被 Gatekeeper 拦住，右键 → 打开
+
+## 协议说明
+
+本项目原创代码与文档采用 [MIT + No Capture License (MITNC-1.1)](./LICENSE) 协议；[src/web/vendor/pdfjs/](src/web/vendor/pdfjs/) 目录下的第三方组件（PDF.js、标准字体与 CMap 资源）保留其各自的原始开源协议（Apache-2.0 等）。
